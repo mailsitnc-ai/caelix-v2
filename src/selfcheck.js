@@ -267,6 +267,7 @@ exports.run = async function run({ app, getWin, timing, ROOT, userDir, keys, liv
       } catch (e) { said = String(e.message); }
       gw.close();
       pass('FreeLLMAPI: lists the gateway models plus auto, sends the key, and streams an answer', ok && said === 'hello from the gateway' && ids.includes('llama-3.3-70b') && ids.includes('auto') && ids.includes('auto:fast') && sawAuth === 'Bearer freellmapi-test1234' && sawModel === 'auto', JSON.stringify({ ids, sawAuth: sawAuth.slice(0, 14), sawModel, said }));
+      { const cand = providers.routeCandidates('auto/coding', { freellmapi: [{ id: 'codestral-latest', provider: 'freellmapi' }, { id: 'auto', provider: 'freellmapi' }, { id: 'llama-3.3-70b', provider: 'freellmapi' }] }); pass('OmniRoute: from FreeLLMAPI it only ever picks its own auto', cand.length === 1 && cand[0].model === 'auto', JSON.stringify(cand)); }
       const fp = providers.byId('freellmapi'); pass('FreeLLMAPI: provider defaults to the local gateway and its address can be changed', fp && fp.base === 'http://localhost:3001/v1' && fp.editableBase === true);
     }
     // ---- stop really stops, and keyless routing only offers free models ----
