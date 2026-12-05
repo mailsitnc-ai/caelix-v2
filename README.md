@@ -131,6 +131,7 @@ Bring your own keys. CAELIX talks to every provider through the same OpenAI-styl
 | **CoArena** | Yes | `https://coarena.ai` |
 | **Kilo Gateway** | **No** (optional) | Free models work without a key |
 | **OpenCode Zen** | **No** (optional) | Free models work without a key; the free tier is rate-limited per network |
+| **FreeLLMAPI** | Yes (its own unified key) | A free gateway you run yourself that pools many free tiers: `https://github.com/tashfeenahmed/freellmapi`. Default base `http://localhost:3001/v1`; use model `auto` |
 | **Numes** | Yes | `https://numes.ai` |
 | **AxForge** | Yes (free: 3M tokens / 30 days) | `https://console.axforge.ai/keys` |
 | **Runcrate** | Yes (free weekly allowance, GitHub sign-in) | `https://www.runcrate.ai/dashboard/api-keys` |
