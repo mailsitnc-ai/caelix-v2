@@ -20,10 +20,18 @@
     host().innerHTML = ''; const body = el('div'); const info = await api.init(); S.providers = info.providers;
     if (!info.secure) body.appendChild(el('div', 'err', 'Secure storage is not available on this computer, so keys cannot be saved.'));
     function row(p) {
-      const r = el('div', 'prow'); const ok = p.virtual || p.hasKey || p.anonymous;
-      r.innerHTML = `<div class="pt"><i style="width:10px;height:10px;border-radius:50%;background:${DOT[p.id] || '#4d9bff'};display:inline-block"></i> ${esc(p.name)} <span class="badge ${ok ? 'ok' : ''}">${p.virtual || (p.anonymous && !p.hasKey) ? 'built in · no key needed' : p.hasKey ? 'connected · ' + esc(p.masked) : 'not connected'}</span></div>${p.note ? `<div class="pn">${esc(p.note)}</div>` : ''}`;
-      if (p.editableBase) { const f = el('div', 'f'); const i = el('input'); i.placeholder = p.id === 'omniroute' ? 'Optional OmniRoute server URL, e.g. http://localhost:20128/v1' : 'OpenAI-compatible base URL'; i.value = p.base || ''; f.append(i, btn('Save URL', '', async () => { S.providers = await api.setBase(p.id, i.value); toast('Base URL saved'); })); r.appendChild(f); }
-      if (!p.virtual) {
+      const r = el('div', 'prow'); const ok = p.virtual || p.hasKey || p.anonymous || p.local;
+      r.innerHTML = `<div class="pt"><i style="width:10px;height:10px;border-radius:50%;background:${DOT[p.id] || '#4d9bff'};display:inline-block"></i> ${esc(p.name)} <span class="badge ${ok ? 'ok' : ''}">${p.local ? 'Local · checking…' : p.virtual || (p.anonymous && !p.hasKey) ? 'built in · no key needed' : p.hasKey ? 'connected · ' + esc(p.masked) : 'not connected'}</span></div>${p.note ? `<div class="pn">${esc(p.note)}</div>` : ''}`;
+      if (p.editableBase) { const f = el('div', 'f'); const i = el('input'); i.placeholder = p.local ? 'Ollama address on this computer, e.g. http://localhost:11434/v1' : p.id === 'omniroute' ? 'Optional OmniRoute server URL, e.g. http://localhost:20128/v1' : 'OpenAI-compatible base URL'; i.value = p.base || ''; f.append(i, btn('Save URL', '', async () => { S.providers = await api.setBase(p.id, i.value); toast('Base URL saved'); })); r.appendChild(f); }
+      if (p.local) { // Ollama on this computer: no key, shows whether it is running
+        const st = el('div', 'pn'); st.style.marginTop = '8px'; r.appendChild(st); const badge = r.querySelector('.badge');
+        const check = async () => {
+          st.textContent = 'Checking…'; let s; try { s = await api.localStatus(p.base); } catch (e) { s = { online: false, error: e.message, models: [] }; }
+          badge.className = 'badge ' + (s.online ? 'ok' : ''); badge.textContent = s.online ? 'Local · Online' : 'Local · Offline';
+          st.innerHTML = s.online ? `Ollama is running with ${s.models.length} model(s): ${esc(s.models.map((m) => m.id).join(', ') || 'none yet')}.${s.hasDefault ? '' : ' <b>my-gemma-hybrid</b> is not installed yet: run <code>ollama run my-gemma-hybrid</code>.'}` : `${esc(s.error || 'Not reachable.')}<br>Setup: <code>ollama serve</code>, then <code>ollama run my-gemma-hybrid</code>. Everything stays on this computer.`;
+        };
+        const f = el('div', 'f'); f.append(btn('Check again', '', check), btn('Use ' + (p.defaultModel || 'my-gemma-hybrid'), 'pri', () => { window.setModel(p.id, p.defaultModel || 'my-gemma-hybrid'); toast('Using ' + (p.defaultModel || 'my-gemma-hybrid') + ' (Local)'); })); r.appendChild(f); check();
+      } else if (!p.virtual) {
         const f = el('div', 'f'); const i = el('input'); i.type = 'password'; i.placeholder = p.hasKey ? 'Replace key (' + p.masked + ')' : 'Paste ' + (p.keyHint || 'key'); i.autocomplete = 'off'; i.spellcheck = false;
         const save = btn('Save', 'pri', async () => {
           const v = i.value.trim(); if (!v) return; save.disabled = true;
@@ -33,7 +41,7 @@
         if (p.hasKey) { f.appendChild(btn('Test', '', async () => { try { const m = await api.models(p.id, true); S.models[p.id] = m; toast(`${p.name}: ${m.length} models`); } catch (e) { toast(e.message, 5000); } })); f.appendChild(btn('Check models', '', async (ev) => { const b = ev.target; b.disabled = true; api.onProbe && api.onProbe((d) => { if (d.pid === p.id) b.textContent = `Checking ${d.d}/${d.n}…`; }); try { const r = await api.probe(p.id); const bad = r.filter((x) => x.status !== 200 && x.status !== 429); toast(`${p.name}: ${r.length - bad.length} of ${r.length} models work on your account; ${bad.length} do not (hidden from routing)`, 8000); S.probe = S.probe || {}; S.probe[p.id] = r; } catch (e) { toast(e.message, 6000); } b.disabled = false; b.textContent = 'Check models'; })); f.appendChild(btn('Remove', 'dng', async () => { S.providers = await api.removeKey(p.id); delete S.models[p.id]; redraw(); })); }
         r.appendChild(f);
       }
-      if (p.docs) { const a = el('div', 'pn'); a.style.marginTop = '8px'; a.innerHTML = `Get a key: <a href="${esc(p.docs)}" data-ext="1" style="color:var(--accent2)">${esc(p.docs)}</a>`; r.appendChild(a); }
+      if (p.docs) { const a = el('div', 'pn'); a.style.marginTop = '8px'; a.innerHTML = `${p.local ? 'Install Ollama:' : 'Get a key:'} <a href="${esc(p.docs)}" data-ext="1" style="color:var(--accent2)">${esc(p.docs)}</a>`; r.appendChild(a); }
       return r;
     }
     const list = el('div'); body.appendChild(list); function redraw() { list.innerHTML = ''; S.providers.forEach((p) => list.appendChild(row(p))); window.updateChips(); } redraw();
@@ -75,14 +83,14 @@
         if (showArch) { list.appendChild(el('div', 'info', 'Kept in case they work later. Run Check models on the Keys screen again to re-test them; any that now work move back automatically.'));
           ar.sort((a, b) => (a.provider + a.id).localeCompare(b.provider + b.id)).forEach((a) => { const r = el('div', 'mi'); r.style.opacity = '.7'; r.innerHTML = `<span class="dot" style="background:${DOT[a.provider] || '#4d9bff'}"></span><div><span class="mn">${esc(a.id)}</span><span class="md"> · ${esc(a.provider)} · ${esc(a.verdict)} · checked ${esc((a.at || '').slice(0, 10))}</span></div>`; const b = el('button', 'star', 'Restore'); b.title = 'Move back to the normal list'; b.style.width = 'auto'; b.onclick = (e) => { e.stopPropagation(); api.unarchive(a.provider, a.id).then((x) => { arch = x || {}; draw(); }); }; r.appendChild(b); list.appendChild(r); }); }
       }
-      const missing = S.providers.filter((p) => !p.virtual && !p.hasKey && !p.anonymous);
+      const missing = S.providers.filter((p) => !p.virtual && !p.local && !p.hasKey && !p.anonymous);
       if (!q && missing.length) { const d = el('div', 'mg', 'Not connected'); const n = el('div', 'info', 'Add a key to load models from: ' + esc(missing.map((p) => p.name).join(', ')) + ' — '); const l = el('a', null, 'open Keys'); l.href = '#'; l.style.color = 'var(--accent2)'; l.onclick = (e) => { e.preventDefault(); close(); keys(); }; n.appendChild(l); list.append(d, n); }
     }
     inp.oninput = draw; inp.focus();
     async function load(force) {
       const info = await api.init(); S.providers = info.providers; S.fav = info.fav || []; favs = new Set(S.fav);
       groups = [{ id: 'omniroute', name: 'OmniRoute', models: await api.models('omniroute').catch(() => []) }];
-      for (const p of S.providers.filter((p) => !p.virtual && (p.hasKey || p.anonymous))) groups.push({ id: p.id, name: p.name, models: force ? [] : S.models[p.id] || [], loading: force || !S.models[p.id] });
+      for (const p of S.providers.filter((p) => !p.virtual && (p.hasKey || p.anonymous || p.local))) groups.push({ id: p.id, name: p.name, models: force ? [] : S.models[p.id] || [], loading: force || !S.models[p.id] });
       groups.push({ id: 'pretend', name: 'Pretend AI (offline test)', models: await api.models('pretend') }); draw();
       groups.filter((g) => g.loading).forEach(async (g) => { try { g.models = await api.models(g.id, force); S.models[g.id] = g.models; g.err = ''; } catch (e) { g.err = e.message; g.models = []; } g.loading = false; draw(); });
     }

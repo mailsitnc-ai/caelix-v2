@@ -8,7 +8,7 @@
   const EFFORTS = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
   const VIEWS = [['normal', 'Normal'], ['thinking', 'Thinking'], ['verbose', 'Verbose']];
   const SLASH = [['/reset', 'Summarise everything, keep memory, reset the token count'], ['/compact', 'Summarise older messages, keep the recent ones'], ['/compat', 'Same as /compact'], ['/btw', 'Ask a side question: /btw <question>'], ['/clear', 'Clear this conversation'], ['/new', 'Start a new chat or session'], ['/chat', 'Switch to Chat'], ['/code', 'Switch to Code'], ['/model', 'Choose model'], ['/mode', 'Change permission mode'], ['/plan', 'Switch to plan mode'], ['/team', 'Toggle team mode'], ['/agents', 'Pick a sub-agent'], ['/rename', 'Rename: /rename <title>'], ['/rewind', 'Undo changes from a past prompt'], ['/diff', 'Show changes'], ['/terminal', 'Open terminal'], ['/browser', 'Open browser'], ['/files', 'Open files'], ['/context', 'Show context use'], ['/cost', 'Show token usage'], ['/memory', 'Show project memory'], ['/remember', 'Save a note: /remember <text>'], ['/init', 'Create CAELIX.md for this project'], ['/export', 'Export as Markdown'], ['/copy', 'Copy the last reply'], ['/skills', 'List skills'], ['/hooks', 'Manage lifecycle hooks'], ['/mcp', 'Manage MCP servers'], ['/keys', 'Provider keys'], ['/settings', 'Settings'], ['/system', 'Inspect the system prompt'], ['/docs', 'Open the Chat documents folder'], ['/fork', 'Fork this session'], ['/theme', 'Toggle light / dark'], ['/view', 'Cycle transcript view'], ['/help', 'Keyboard shortcuts']];
-  const DOT = { gemini: '#4d9bff', openrouter: '#9b7bff', nvidia: '#76d160',  groq: '#ff9a3d', coarena: '#9aa7bd', kilo: '#ffd23f', zen: '#38d2c0', numes: '#ff7ab8', abliteration: '#ff6b7a', omniroute: '#86c9ff', pretend: '#9aa7bd' };
+  const DOT = { gemini: '#4d9bff', openrouter: '#9b7bff', nvidia: '#76d160',  groq: '#ff9a3d', coarena: '#9aa7bd', kilo: '#ffd23f', zen: '#38d2c0', numes: '#ff7ab8', abliteration: '#ff6b7a', omniroute: '#86c9ff', local: '#5be0a0', pretend: '#9aa7bd' };
   const S = { kind: 'chat', sessions: [], cur: null, items: [], providers: [], models: {}, fav: [], view: 'normal', pane: null, queue: [], busy: false, todos: [], ctx: 0, ctxLimit: 2000000, bd: { system: 0, messages: 0, tools: 0, active: 0 }, usage: { in: 0, out: 0 }, draft: { cwd: '', provider: 'omniroute', model: 'auto', mode: 'default', effort: 'medium', team: false }, curText: null, curBuf: '', workT: 0, bg: [], changes: [], checkpoints: [], archivedShown: false, filter: '', toolMap: {} };
   window.S = S; window.$ = $; window.el = el; window.esc = esc; window.api = api; window.DOT = DOT;
 
@@ -83,13 +83,22 @@
     if (m.provider === 'omniroute') return S.providers.some((x) => !x.virtual && x.hasKey) || p.base ? '' : 'OmniRoute routes across your providers: add at least one provider key in Keys.';
     return p.hasKey || p.keyOptional ? '' : `Add a ${p.name} key in Keys or pick a keyless model to send.`;
   }
+  // footer badge while a Local model is selected: "Local · Online" / "Local · Offline" (re-checked at most every 5 s)
+  let localAt = 0; let localOn = null;
+  function localFoot(m) {
+    const fl = $('#foot-left'); if (m.provider !== 'local') { fl.textContent = 'CAELIX'; fl.title = ''; return; }
+    const lp = S.providers.find((x) => x.id === 'local');
+    const paint = () => { fl.textContent = 'CAELIX · ' + (localOn === null ? 'Local · checking…' : localOn.online ? 'Local · Online' : 'Local · Offline'); fl.title = localOn && !localOn.online ? (localOn.error || '') + ' Start it with: ollama serve, then: ollama run my-gemma-hybrid' : 'Runs on this computer. Nothing leaves it.'; };
+    paint(); if (Date.now() - localAt < 5000) return; localAt = Date.now();
+    api.localStatus(lp && lp.base).then((s) => { localOn = s; paint(); }).catch(() => { localOn = { online: false, error: 'Not reachable.' }; paint(); });
+  }
   function updateChips() {
     const code = isCode(); document.body.classList.toggle('kind-code', code); $('#seg-chat').classList.toggle('on', !code); $('#seg-code').classList.toggle('on', code);
     $('#chip-folder-top').hidden = !code; $('#folder-top-name').textContent = curCwd() ? folderName(curCwd()) : 'Open folder';
     $('#chip-mode-top').hidden = !code; $('#chip-mode').hidden = !code; $('#chip-team').hidden = !code; $('#chip-team').classList.toggle('on', curTeam());
     const m = curModel(); const mn = m.model || 'Pick a model'; $('#model-name').textContent = mn; $('#chip-model-top').textContent = mn; $('#chip-model-top').title = provName(m.provider) + ' / ' + mn;
     const ml = modeLabel(curMode()); $('#chip-mode').textContent = ml; $('#chip-mode-top').textContent = ml; $('#chip-view').textContent = (VIEWS.find((v) => v[0] === S.view) || [0, 'Normal'])[1];
-    $('#foot-ctx').textContent = pctStr(S.ctx) + ' context'; $('#foot-left').textContent = 'CAELIX'; $('#foot-branch').hidden = !code || !curCwd();
+    $('#foot-ctx').textContent = pctStr(S.ctx) + ' context'; localFoot(m); $('#foot-branch').hidden = !code || !curCwd();
     const bp = code && curMode() === 'bypassPermissions'; const b = $('#banner'); b.hidden = !bp; if (bp) b.textContent = 'Bypass permissions is active — in-project edits and commands proceed without asking.';
     const kp = keyProblem(); $('#keyban').hidden = !kp; $('#keyban-text').textContent = kp;
     $('#foot-folder').hidden = !code || !curCwd(); $('#foot-folder-name').textContent = curCwd() || ''; $('#title-text').textContent; setTitle();

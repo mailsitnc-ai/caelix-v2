@@ -123,7 +123,7 @@ function handle(name, fn) { ipcMain.handle(name, async (_e, ...a) => { try { ret
 
 function providerState() {
   const { providers } = E(); const pv = readProv();
-  return providers.PROVIDERS.filter((p) => !p.hidden).map((p) => ({ id: p.id, name: p.name, virtual: !!p.virtual, keyOptional: !!p.keyOptional, anonymous: !!p.anonymous, editableBase: !!p.editableBase, base: pv.bases[p.id] || p.base || '', keyHint: p.keyHint || '', note: p.note || '', docs: p.docs || '', hasKey: keys.has(p.id), masked: keys.masked(p.id) }));
+  return providers.PROVIDERS.filter((p) => !p.hidden).map((p) => ({ id: p.id, name: p.name, virtual: !!p.virtual, keyOptional: !!p.keyOptional, anonymous: !!p.anonymous, local: !!p.local, defaultModel: p.defaultModel || '', editableBase: !!p.editableBase, base: pv.bases[p.id] || p.base || '', keyHint: p.keyHint || '', note: p.note || '', docs: p.docs || '', hasKey: keys.has(p.id), masked: keys.masked(p.id) }));
 }
 
 function registerIpc() {
@@ -134,6 +134,7 @@ function registerIpc() {
   handle('keys:set', (id, key) => { if (!key || key.trim().length < 4) throw new Error('That key looks too short.'); keys.set(id, key); return providerState(); });
   handle('keys:remove', (id) => { keys.remove(id); return providerState(); });
   handle('keys:base', (id, url) => { const pv = readProv(); pv.bases = pv.bases || {}; if (url) pv.bases[id] = url.trim(); else delete pv.bases[id]; writeProv(pv); return providerState(); });
+  handle('local:status', (url) => { const { providers } = E(); const pv = readProv(); return providers.localStatus(url || pv.bases.local); });
   handle('models:list', async (pid, force) => { const { providers } = E(); return providers.listModels(pid, keys.get(pid), readProv().bases, { force }); });
   handle('models:archive', () => { initStores(); return E().providers.getArchive(); });
   handle('models:unarchive', (pid, id) => { initStores(); E().providers.unarchive(pid, id); return E().providers.getArchive(); });
