@@ -28,9 +28,9 @@
         const check = async () => {
           st.textContent = 'Checking…'; let s; try { s = await api.localStatus(p.base); } catch (e) { s = { online: false, error: e.message, models: [] }; }
           badge.className = 'badge ' + (s.online ? 'ok' : ''); badge.textContent = s.online ? 'Local · Online' : 'Local · Offline';
-          st.innerHTML = s.online ? `Ollama is running with ${s.models.length} model(s): ${esc(s.models.map((m) => m.id).join(', ') || 'none yet')}.${s.hasDefault ? '' : ' <b>my-gemma-hybrid</b> is not installed yet: run <code>ollama run my-gemma-hybrid</code>.'}` : `${esc(s.error || 'Not reachable.')}<br>Setup: <code>ollama serve</code>, then <code>ollama run my-gemma-hybrid</code>. Everything stays on this computer.`;
+          st.innerHTML = s.online ? `Ollama is running with ${s.models.length} model(s): ${esc(s.models.map((m) => m.id).join(', ') || 'none yet')}.${s.hasDefault ? '' : ' <b>sol</b> is not installed yet: run <code>ollama run sol</code>.'}` : `${esc(s.error || 'Not reachable.')}<br>Setup: <code>ollama serve</code>, then <code>ollama run sol</code>. Everything stays on this computer.`;
         };
-        const f = el('div', 'f'); f.append(btn('Check again', '', check), btn('Use ' + (p.defaultModel || 'my-gemma-hybrid'), 'pri', () => { window.setModel(p.id, p.defaultModel || 'my-gemma-hybrid'); toast('Using ' + (p.defaultModel || 'my-gemma-hybrid') + ' (Local)'); })); r.appendChild(f); check();
+        const f = el('div', 'f'); f.append(btn('Check again', '', check), btn('Use ' + (p.defaultModel || 'sol'), 'pri', () => { window.setModel(p.id, p.defaultModel || 'sol'); toast('Using ' + (p.defaultModel || 'sol') + ' (Local)'); })); r.appendChild(f); check();
       } else if (!p.virtual) {
         const f = el('div', 'f'); const i = el('input'); i.type = 'password'; i.placeholder = p.hasKey ? 'Replace key (' + p.masked + ')' : 'Paste ' + (p.keyHint || 'key'); i.autocomplete = 'off'; i.spellcheck = false;
         const save = btn('Save', 'pri', async () => {

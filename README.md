@@ -132,7 +132,7 @@ Bring your own keys. CAELIX talks to every provider through the same OpenAI-styl
 | **Kilo Gateway** | **No** (optional) | Free models work without a key |
 | **OpenCode Zen** | **No** (optional) | Free models work without a key; the free tier is rate-limited per network |
 | **FreeLLMAPI** | Yes (its own unified key) | A free gateway you run yourself that pools many free tiers: `https://github.com/tashfeenahmed/freellmapi`. Default base `http://localhost:3001/v1`; use model `auto` |
-| **Local (My Gemma Hybrid)** | **No** | Ollama on this computer (`http://localhost:11434`). Start it with `ollama serve`, then `ollama run my-gemma-hybrid`. Requests never leave localhost, OmniRoute never uses it, and a non-local address is refused. Small models may answer without using tools |
+| **Local (Sol)** | **No** | Ollama on this computer (`http://localhost:11434`). Start it with `ollama serve`, then `ollama run sol`. Requests stay on localhost. |
 | **Numes** | Yes | `https://numes.ai` |
 | **AxForge** | Yes (free: 3M tokens / 30 days) | `https://console.axforge.ai/keys` |
 | **Runcrate** | Yes (free weekly allowance, GitHub sign-in) | `https://www.runcrate.ai/dashboard/api-keys` |
