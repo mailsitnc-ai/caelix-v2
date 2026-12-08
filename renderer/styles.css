@@ -167,3 +167,6 @@ code { font-family: var(--mono); font-size: 12.8px; background: var(--glass3); p
 #btn-update { position: relative; } #btn-update .dotbadge { position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; } #btn-update .dotbadge[hidden] { display: none; }
 #btn-update.has { color: #3ddc84; }
 .updbox .row { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--border); } .updbox .row span:first-child { color: var(--muted, #9db0cc); } .updbox .msg2 { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--glass3); border: 1px solid var(--border2); }
+
+.solbtn { border: 1px solid var(--border2); border-radius: 10px; padding: 6px 12px; background: var(--glass2); white-space: nowrap; } .solbtn:disabled { opacity: .55; }
+.mtop .solbtn { padding: 0 12px; } .solst { display: block; padding: 0 12px; font-size: 12.5px; color: var(--muted); } .solst:empty { display: none; } .solst.ok { color: var(--green); } .solst.bad { color: #ff8a8a; }

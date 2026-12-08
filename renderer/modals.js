@@ -15,6 +15,16 @@
   const cwd = () => (S.cur ? S.cur.cwd : S.draft.cwd) || '';
   const projCwd = () => (S.kind === 'code' ? cwd() : '');
 
+  // "Update Sol" and "Refresh Models", used on the Keys screen and in the model picker
+  function solButtons(refreshed) {
+    const st = el('span', 'solst');
+    const say = (text, kind) => { st.textContent = text; st.className = 'solst' + (kind ? ' ' + kind : ''); };
+    const update = el('button', 'solbtn', 'Update Sol'); const again = el('button', 'solbtn', 'Refresh Models');
+    update.onclick = async () => { update.disabled = true; say('Updating...'); try { await api.localUpdate(); delete S.models.local; say('Up to date ✓', 'ok'); await refreshed(); } catch (e) { say(String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'bad'); } update.disabled = false; };
+    again.onclick = async () => { again.disabled = true; say('Refreshing...'); try { S.models.local = await api.models('local', true); say(`${S.models.local.length} local model(s) ✓`, 'ok'); await refreshed(); } catch (e) { say(String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'bad'); } again.disabled = false; };
+    return { update, again, st };
+  }
+
   // ---------- Keys ----------
   async function keys() {
     host().innerHTML = ''; const body = el('div'); const info = await api.init(); S.providers = info.providers;
@@ -30,7 +40,8 @@
           badge.className = 'badge ' + (s.online ? 'ok' : ''); badge.textContent = s.online ? 'Local · Online' : 'Local · Offline';
           st.innerHTML = s.online ? `Ollama is running with ${s.models.length} model(s): ${esc(s.models.map((m) => m.id).join(', ') || 'none yet')}.${s.hasDefault ? '' : ' <b>sol</b> is not installed yet: run <code>ollama run sol</code>.'}` : `${esc(s.error || 'Not reachable.')}<br>Setup: <code>ollama serve</code>, then <code>ollama run sol</code>. Everything stays on this computer.`;
         };
-        const f = el('div', 'f'); f.append(btn('Check again', '', check), btn('Use ' + (p.defaultModel || 'sol'), 'pri', () => { window.setModel(p.id, p.defaultModel || 'sol'); toast('Using ' + (p.defaultModel || 'sol') + ' (Local)'); })); r.appendChild(f); check();
+        const sol = solButtons(check);
+        const f = el('div', 'f'); f.append(sol.update, sol.again, btn('Use ' + (p.defaultModel || 'sol'), 'pri', () => { window.setModel(p.id, p.defaultModel || 'sol'); toast('Using ' + (p.defaultModel || 'sol') + ' (Local)'); })); r.appendChild(f); r.appendChild(sol.st); check();
       } else if (!p.virtual) {
         const f = el('div', 'f'); const i = el('input'); i.type = 'password'; i.placeholder = p.hasKey ? 'Replace key (' + p.masked + ')' : 'Paste ' + (p.keyHint || 'key'); i.autocomplete = 'off'; i.spellcheck = false;
         const save = btn('Save', 'pri', async () => {
@@ -51,7 +62,7 @@
   // ---------- Model picker ----------
   async function modelPicker(anchor, onPick) {
     window.closePop && window.closePop(); if (!onPick) host().innerHTML = ''; document.querySelectorAll('.mpicker').forEach((n) => n.remove()); // with onPick the picker sits on top of a dialog, which must stay open
-    const pop = el('div', 'popup mpicker'); pop.style.position = 'fixed'; if (onPick) pop.style.zIndex = '500'; const top = el('div', 'mtop'); const inp = el('input'); inp.placeholder = 'Search models'; const refresh = el('button', null, 'Refresh'); top.append(inp, refresh); const list = el('div', 'mlist'); pop.append(top, list); document.body.appendChild(pop);
+    const pop = el('div', 'popup mpicker'); pop.style.position = 'fixed'; if (onPick) pop.style.zIndex = '500'; const top = el('div', 'mtop'); const inp = el('input'); inp.placeholder = 'Search models'; const sol = solButtons(async () => load(false)); top.append(inp, sol.again, sol.update); const list = el('div', 'mlist'); pop.append(top, sol.st, list); document.body.appendChild(pop);
     const a = (anchor || $('#chip-model')).getBoundingClientRect(); const wide = Math.min(580, innerWidth - 20); pop.style.width = wide + 'px'; pop.style.left = Math.max(10, Math.min(a.left, innerWidth - wide - 10)) + 'px';
     if (a.top > innerHeight / 2) pop.style.bottom = (innerHeight - a.top + 8) + 'px'; else pop.style.top = a.bottom + 8 + 'px';
     const cur = S.cur ? { provider: S.cur.provider, model: S.cur.model } : { provider: S.draft.provider, model: S.draft.model }; let groups = []; let favs = new Set(S.fav || []);
@@ -94,7 +105,7 @@
       groups.push({ id: 'pretend', name: 'Pretend AI (offline test)', models: await api.models('pretend') }); draw();
       groups.filter((g) => g.loading).forEach(async (g) => { try { g.models = await api.models(g.id, force); S.models[g.id] = g.models; g.err = ''; } catch (e) { g.err = e.message; g.models = []; } g.loading = false; draw(); });
     }
-    refresh.onclick = () => load(true); load(false);
+    const localOnly = sol.again.onclick; sol.again.onclick = async () => { await localOnly(); load(true); }; load(false); // Refresh Models re-reads every provider, Ollama first
   }
 
   // ---------- MCP ----------

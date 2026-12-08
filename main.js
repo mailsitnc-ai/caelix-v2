@@ -135,6 +135,7 @@ function registerIpc() {
   handle('keys:remove', (id) => { keys.remove(id); return providerState(); });
   handle('keys:base', (id, url) => { const pv = readProv(); pv.bases = pv.bases || {}; if (url) pv.bases[id] = url.trim(); else delete pv.bases[id]; writeProv(pv); return providerState(); });
   handle('local:status', (url) => { const { providers } = E(); const pv = readProv(); return providers.localStatus(url || pv.bases.local); });
+  handle('local:update', () => { const { providers } = E(); return providers.localReload(readProv().bases.local); });
   handle('models:list', async (pid, force) => { const { providers } = E(); return providers.listModels(pid, keys.get(pid), readProv().bases, { force }); });
   handle('models:archive', () => { initStores(); return E().providers.getArchive(); });
   handle('models:unarchive', (pid, id) => { initStores(); E().providers.unarchive(pid, id); return E().providers.getArchive(); });
