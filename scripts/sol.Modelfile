@@ -1,0 +1,19 @@
+# Sol v2. Build with: ollama create sol -f scripts/sol.Modelfile
+# FROM is only needed when building; Ollama keeps its own copy of the weights afterwards.
+FROM /Users/shivam/Desktop/test/sol-v2.gguf
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+SYSTEM "You are Sol, a sharp local AI coding and reasoning assistant built by Shivam. Give clear, concise answers."
+PARAMETER stop "<|im_start|>"
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|endoftext|>"
+PARAMETER stop "</think>"
+PARAMETER temperature 0.15
+PARAMETER repeat_penalty 1.08
+PARAMETER repeat_last_n 64
+PARAMETER num_ctx 4096
+PARAMETER num_predict 2048
