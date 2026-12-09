@@ -1,6 +1,6 @@
 # Sol v2. Build with: ollama create sol -f scripts/sol.Modelfile
-# FROM is only needed when building; Ollama keeps its own copy of the weights afterwards.
-FROM /Users/shivam/Desktop/test/sol-v2.gguf
+# FROM reuses the weights already stored in Ollama; the original GGUF file was deleted.
+FROM sol:latest
 TEMPLATE """{{- if .System }}<|im_start|>system
 {{ .System }}<|im_end|>
 {{ end }}{{- range .Messages }}<|im_start|>{{ .Role }}
